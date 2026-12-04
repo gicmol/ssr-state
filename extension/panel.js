@@ -109,6 +109,7 @@ function showCheckoutId(id, manual) {
   c.title = id ? `${id}${manual ? ' (задано вручну)' : ' (зі сторінки)'} — клік, щоб скопіювати` : 'На сторінці немає ID у форматі cm1_… — задай його в ⚙ → checkoutId вручну';
   c.className = 'pill ' + (id ? (manual ? 'manual' : 'ok') : 'bad');
   c.dataset.id = id || '';
+  rememberLogCheckoutId(id);
   renderLogBar();
 }
 
@@ -390,6 +391,17 @@ function templatize(url) {
   return url.replace(re, '{{checkoutId}}');
 }
 
+// Останній знайдений checkoutId для кнопок логів: не зникає, коли сторінка без ID
+// (success, редирект на провайдера), а перезаписується лише наступним знайденим checkout.
+let logCheckoutId = '';
+try { logCheckoutId = localStorage.getItem('gsc.logCheckoutId') || ''; } catch {}
+
+function rememberLogCheckoutId(id) {
+  if (!id || id === logCheckoutId) return;
+  logCheckoutId = id;
+  try { localStorage.setItem('gsc.logCheckoutId', id); } catch {}
+}
+
 function currentCheckoutId() { return $('#cid').dataset.id || ''; }
 
 function openLogs(t, id) {
@@ -412,7 +424,11 @@ function renderLogBar() {
   const bar = $('#logBtns');
   if (!bar) return;
   bar.textContent = '';
-  bar.append(...logButtons(currentCheckoutId()));
+  const id = currentCheckoutId() || logCheckoutId;
+  const btns = logButtons(id);
+  // ID не з поточної сторінки — підказуємо, що лінка веде на попередній checkout
+  if (id && !currentCheckoutId()) btns.forEach((b) => { b.title += ' (останній знайдений checkout)'; });
+  bar.append(...btns);
 }
 
 // ---------- деталі (праворуч) ----------

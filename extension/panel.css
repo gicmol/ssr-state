@@ -113,7 +113,6 @@ body.only-changes .entry.has-prev .tree .t-same { display: none; }
 .cmdbox { color: var(--muted); font-size: 11px; word-break: break-all; }
 .warnbox { color: var(--warn); font-size: 11px; white-space: pre-wrap; }
 .pill.manual { color: var(--warn); border-color: var(--warn); }
-#cid { font-family: ui-monospace, Menlo, Consolas, monospace; }
 
 .entry.selected > .ehead { box-shadow: inset 3px 0 0 var(--accent); background: var(--hover); }
 #jump { position: absolute; right: 12px; bottom: 12px; z-index: 6; background: var(--accent); color: #fff; border: none; border-radius: 14px; padding: 4px 12px; box-shadow: 0 2px 8px #0004; }
@@ -252,18 +251,14 @@ button.danger { color: var(--err); }
 .env-card .e-sum { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .env-card:not([open]) { padding: 4px 8px; }
 #envList, #logList { display: grid; gap: 4px; }
-.l-row { display: grid; grid-template-columns: minmax(90px, 0.6fr) minmax(200px, 3fr) max-content; gap: 4px; }
+.l-row { display: grid; grid-template-columns: minmax(90px, 0.6fr) max-content minmax(200px, 3fr) max-content; gap: 4px; align-items: center; }
 .l-row .l-url { font-family: ui-monospace, Menlo, Consolas, monospace; }
 #envAdd, #logAdd { justify-self: start; font-size: 11px; }
-#logBtns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-#logBtns button { white-space: nowrap; }
 
-.toolbar { flex-wrap: nowrap; overflow: hidden; }
+
+.toolbar { flex-wrap: wrap; row-gap: 4px; }
 .toolbar > * { flex-shrink: 0; }
 #filter { flex: 1 1 80px; min-width: 50px; }
-.d-opt { display: inline-flex; gap: 3px; align-items: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
-#details > .d-opt { display: none; }
-@media (max-width: 600px) { .toolbar { flex-wrap: wrap; } }
 
 #envPrompt { flex: none; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 8px; font-size: 12px;
   background: var(--chg-bg); border-bottom: 1px solid var(--border); }
@@ -285,4 +280,17 @@ button.ghost { border-color: transparent; background: none; color: var(--muted);
 #updateBar[hidden] { display: none; }
 #updateBar { font-size: 13px; padding: 6px 10px; }
 #updateBar button.upd { font-size: 13px; font-weight: 600; padding: 4px 16px; border-radius: 6px; }
-#oid { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--accent); border-color: var(--accent); }
+
+/* ---------- другий рядок: кнопки логів і адмінки (переносяться, не ховаються) ---------- */
+.toolbar2 { flex: none; padding: 3px 8px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+#logBtns { display: flex; gap: 4px; flex-wrap: wrap; }
+#logBtns button { white-space: nowrap; }
+#logBtns button[style]:not(:disabled):hover { filter: brightness(1.1); }
+.l-colorbox { display: inline-flex; align-items: center; gap: 2px; }
+.drawer .l-row input.l-color { width: 28px; height: 20px; padding: 0 1px; cursor: pointer; }
+.drawer .l-row input.l-color[data-unset="1"] { opacity: .35; }
+#searchInfo { white-space: nowrap; }
+
+/* ---------- пошук Cmd/Ctrl+F ---------- */
+::highlight(ssr-search) { background-color: #fdd663; color: #202124; }
+::highlight(ssr-search-cur) { background-color: #f29900; color: #202124; }

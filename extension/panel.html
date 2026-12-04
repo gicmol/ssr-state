@@ -11,17 +11,17 @@
     <label title="Автоматично викликати після кожної дії сторінки"><input type="checkbox" id="auto"> Авто</label>
     <span class="sep"></span>
     <label><input type="checkbox" id="showActions" checked> Дії сторінки</label>
+    <label title="У деталях сховати в дереві все, що не змінилось відносно попередньої відповіді"><input type="checkbox" id="onlyChanges"> Лише зміни</label>
     <input id="filter" type="search" placeholder="Фільтр за методом">
     <span class="spacer"></span>
+    <span id="searchInfo" class="muted small" hidden></span>
     <button id="envChip" class="pill" title="Середовище">env: …</button>
-    <button id="cid" class="pill" title="checkoutId">checkoutId: …</button>
-    <button id="oid" class="pill" hidden></button>
-    <span id="logBtns"></span>
     <button id="bridgeState" class="pill" title="Стан локального моста">міст: ?</button>
     <button id="importBtn" title="Вставити рядки з логів">⤓ Імпорт</button>
     <button id="clear" title="Очистити полотно">⌀</button>
     <button id="settingsBtn" title="Налаштування · SSR State by bugkachu">⚙</button>
   </div>
+  <div id="logBar" class="toolbar2" hidden><span id="logBtns"></span></div>
 
   <div id="updateBar" hidden></div>
   <div id="envPrompt" hidden></div>
@@ -37,7 +37,7 @@
       <div id="s_methods"></div>
     </section>
     <section class="s-block">
-      <div class="s-head"><b>Логи й адмінка</b> <span class="muted">кожен рядок — окрема кнопка · у лінці {{checkoutId}} чи {{orderId}}, дата {{today}} · можна вставити справжню лінку, ID заміниться сам</span></div>
+      <div class="s-head"><b>Логи й адмінка</b> <span class="muted">кожен рядок — окрема кнопка в другому рядку панелі, зі своїм кольором · у лінці {{checkoutId}} чи {{orderId}}, дата {{today}} · можна вставити справжню лінку, ID заміниться сам</span></div>
       <div id="logList"></div>
       <button id="logAdd" type="button">+ лог</button>
     </section>
@@ -84,7 +84,6 @@
     <div id="split" hidden title="Потягни, щоб змінити ширину"></div>
     <div id="details" hidden>
       <div id="dHead"></div>
-      <label id="onlyChangesWrap" class="d-opt" title="Сховати в дереві все, що не змінилось"><input type="checkbox" id="onlyChanges"> лише зміни</label>
       <div id="dBody"></div>
     </div>
   </div>

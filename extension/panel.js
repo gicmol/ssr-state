@@ -103,12 +103,10 @@ async function pageVars() {
   return v;
 }
 
-function showCheckoutId(id, manual) {
-  const c = $('#cid');
-  c.textContent = id ? `checkoutId: ${id.length > 18 ? id.slice(0, 12) + '…' + id.slice(-4) : id}` : 'checkoutId: не знайдено';
-  c.title = id ? `${id}${manual ? ' (задано вручну)' : ' (зі сторінки)'} — клік, щоб скопіювати` : 'На сторінці немає ID у форматі cm1_… — задай його в ⚙ → checkoutId вручну';
-  c.className = 'pill ' + (id ? (manual ? 'manual' : 'ok') : 'bad');
-  c.dataset.id = id || '';
+// checkoutId поточної сторінки (без окремої пігулки в тулбарі — видно в підказках кнопок логів)
+let pageCheckoutId = '';
+function showCheckoutId(id) {
+  pageCheckoutId = id || '';
   rememberLogCheckoutId(id);
   renderLogBar();
 }
@@ -309,6 +307,7 @@ function pushRow(row, item) {
   applyFilter(row);
   if (follow) listEl.scrollTop = listEl.scrollHeight;
   else if (item && item.kind === 'grpc') { unseen++; renderJump(); }
+  if (Search.q) refreshSearch();
 }
 
 function renderJump() {
@@ -376,14 +375,23 @@ function addAction(evt) {
 const addNote = (cls, text) => pushRow(el('div', { class: `note ${cls}` }, text));
 
 // ---------- логи в OpenSearch ----------
-// Шаблон: «Назва | URL», місце для ID — {{checkoutId}}. Справжній ID у вставленій лінці замінюємо на змінну.
+// Шаблон: «Назва | URL | #колір» (колір необовʼязковий), місце для ID — {{checkoutId}}.
+// Справжній ID у вставленій лінці замінюємо на змінну.
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
 function parseLogTemplates(text) {
   return String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
-    const bar = l.indexOf(' | ');
-    const name = bar > 0 ? l.slice(0, bar).trim() : `Логи ${i + 1}`;
-    const url = (bar > 0 ? l.slice(bar + 3) : l).trim();
-    return { name, url };
+    const parts = l.split(' | ');
+    if (parts.length === 1) return { name: `Логи ${i + 1}`, url: l, color: '' };
+    const color = parts.length > 2 && COLOR_RE.test(parts[parts.length - 1].trim()) ? parts.pop().trim() : '';
+    return { name: parts.shift().trim(), url: parts.join(' | ').trim(), color };
   }).filter((t) => /^https?:\/\//i.test(t.url));
+}
+
+// Текст на кольоровій кнопці: темний на світлому, білий на темному
+function textOn(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255];
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#202124' : '#fff';
 }
 
 const LINK_VARS = ['checkoutId', 'orderId'];
@@ -443,17 +451,7 @@ function rememberOrderId(id, checkoutId) {
   if (!id || id === lastOrder.id) return;
   lastOrder = { id, checkoutId: checkoutId || '' };
   try { localStorage.setItem('gsc.lastOrder', JSON.stringify(lastOrder)); } catch {}
-  showOrderId();
   renderLogBar();
-}
-
-function showOrderId() {
-  const o = $('#oid');
-  if (!o) return;
-  const id = lastOrder.id;
-  o.hidden = !id;
-  o.textContent = id ? `orderId: ${id.length > 18 ? id.slice(0, 10) + '…' + id.slice(-4) : id}` : '';
-  o.title = id ? `${id} — клік, щоб скопіювати · у шаблонах {{orderId}}` : '';
 }
 
 // Останній знайдений checkoutId для кнопок логів: не зникає, коли сторінка без ID
@@ -467,7 +465,7 @@ function rememberLogCheckoutId(id) {
   try { localStorage.setItem('gsc.logCheckoutId', id); } catch {}
 }
 
-function currentCheckoutId() { return $('#cid').dataset.id || ''; }
+function currentCheckoutId() { return pageCheckoutId; }
 
 function openLogs(t, ids) {
   // ID підставляємо як є (вони з безпечних символів), щоб не зламати кодування решти лінки
@@ -478,18 +476,20 @@ function openLogs(t, ids) {
 }
 
 // Кнопки логів/адмінки: по одній на кожен шаблон; активна, коли відомі всі ID з її лінки
-function logButtons(ids, small = false) {
+function logButtons(ids) {
   return parseLogTemplates(S.logTemplates).map((t) => {
     const need = usedVars(t.url);
     const missing = need.filter((k) => !ids[k]);
-    const b = el('button', { class: small ? 'logs mini' : 'logs',
+    const b = el('button', { class: 'logs',
       title: missing.length ? `${missing.join(', ')} невідомий` : `${t.name}: ${need.map((k) => ids[k]).join(' · ')}` }, t.name);
+    if (t.color) { b.style.background = b.style.borderColor = t.color; b.style.color = textOn(t.color); }
     b.disabled = !need.length || missing.length > 0;
     b.onclick = (ev) => { ev.stopPropagation(); openLogs(t, ids); };
     return b;
   });
 }
 
+// Другий рядок панелі: кнопки не зникають, коли вікно вузьке, — переносяться
 function renderLogBar() {
   const bar = $('#logBtns');
   if (!bar) return;
@@ -499,13 +499,7 @@ function renderLogBar() {
   // ID не з поточної сторінки — підказуємо, що лінка веде на попередній checkout
   if (id && !currentCheckoutId()) btns.forEach((b) => { if (!b.disabled && b.title.includes(id)) b.title += ' (останній знайдений checkout)'; });
   bar.append(...btns);
-}
-
-// ID для кнопок у деталях: з самого запису; orderId — свій, інакше останній відомий для того ж checkout
-function entryIds(it) {
-  const checkoutId = (it.request && it.request.checkoutId) || '';
-  const orderId = it.orderId || (checkoutId && lastOrder.checkoutId === checkoutId ? lastOrder.id : '');
-  return { checkoutId, orderId };
+  $('#logBar').hidden = !btns.length;
 }
 
 // ---------- деталі (праворуч) ----------
@@ -527,6 +521,7 @@ function closeDetails() {
   selectedId = null;
   document.body.classList.remove('with-details');
   detailsEl.hidden = $('#split').hidden = true;
+  if (Search.q) refreshSearch();
 }
 
 function renderDetails(it) {
@@ -541,6 +536,7 @@ function renderDetails(it) {
     const kv = [['URL', it.url], ['Метод', it.method], ['Статус', String(it.httpStatus || '')], ['Тип', it.type || ''],
       ['Редирект на', it.redirectURL || ''], ['Час', fmtTime(it.time)]].filter(([, v]) => v);
     dBody.append(el('div', { class: 'kv' }, ...kv.flatMap(([k, v]) => [el('span', { class: 'muted' }, k), el('span', { class: 'mono' }, v)])));
+    if (Search.q) refreshSearch();
     return;
   }
 
@@ -554,8 +550,7 @@ function renderDetails(it) {
     it.env ? el('span', { class: 'tag env', title: it.url || '' }, it.env) : null,
     el('span', { class: 'muted' }, fmtTime(it.time) + (it.durationMs != null ? ` · ${Math.round(it.durationMs)} ms` : it.duration ? ` · ${it.duration}` : '')),
     ...badgesFor(it),
-    it.hasPrev ? $('#onlyChangesWrap') : null,
-    el('span', { class: 'd-actions' }, bReq, bResp, bCurl, ...logButtons(entryIds(it), true)), close].filter(Boolean));
+    el('span', { class: 'd-actions' }, bReq, bResp, bCurl), close].filter(Boolean));
 
   if (!it.ok) {
     dBody.append(el('div', { class: 'errbox' }, it.status?.details || it.error || 'Помилка'));
@@ -586,7 +581,127 @@ function renderDetails(it) {
     rs.append(tree);
     dBody.append(rs);
   }
+  if (Search.q) refreshSearch(true);
 }
+
+// ---------- пошук Cmd/Ctrl+F (рядок пошуку самих DevTools → devtools.js → сюди) ----------
+const Search = { q: '', ranges: [], i: -1, timer: null };
+const hasHL = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function';
+
+// Шляхи в дереві (як data-path у renderNode), де ключ чи значення містить запит
+function matchPaths(c, parentType, path, q, out) {
+  const n = c.node;
+  const myPath = path + (c.label ? `[${c.label}]` : parentType === 'arr' ? `[${c.key}]` : (path ? '.' : '') + c.key);
+  const keyHit = !c.root && String(c.label ?? c.key).toLowerCase().includes(q);
+  if (n.type === 'val') {
+    const vals = n.status === 'changed' ? [n.value, n.old] : [n.value];
+    if (keyHit || vals.some((v) => v !== undefined && JSON.stringify(v).toLowerCase().includes(q))) out.push(myPath);
+    return out;
+  }
+  if (keyHit) out.push(myPath);
+  for (const ch of n.children) matchPaths(ch, n.type, myPath, q, out);
+  return out;
+}
+
+// Згорнуті гілки з входженнями розгортаємо, щоб їх було видно й можна було підсвітити
+function expandMatches(q) {
+  const it = items.get(selectedId);
+  if (!it || it.kind !== 'grpc' || detailsEl.hidden) return;
+  const sections = [...dBody.querySelectorAll('details.section')];
+  const plan = [];
+  if (it.request !== undefined) plan.push(matchPaths({ key: 'request', root: true, node: GrpcDiff.diff(it.request, it.request) }, 'obj', '', q, []));
+  if (it.response !== undefined) {
+    plan.push(it.d.type === 'val' ? matchPaths({ key: 'response', root: true, node: it.d }, 'obj', '', q, [])
+      : it.d.children.flatMap((ch) => matchPaths(ch, it.d.type, '', q, [])));
+  }
+  plan.forEach((paths, k) => {
+    const sec = sections[k];
+    if (!sec || !paths.length || paths.length > 300) return;
+    sec.open = true;
+    for (let round = 0; round < 30; round++) {
+      let opened = 0;
+      for (const d of sec.querySelectorAll('.tree details:not([open])')) {
+        const p = d.dataset.path;
+        if (p && paths.some((x) => x !== p && x.startsWith(p))) { d.open = true; d.dispatchEvent(new Event('toggle')); opened++; }
+      }
+      if (!opened) break;
+    }
+  });
+}
+
+function collectRanges(q) {
+  const out = [];
+  const roots = [listEl, ...(detailsEl.hidden ? [] : [dHead, dBody])];
+  for (const root of roots) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      const p = t.parentElement;
+      if (!p || !p.getClientRects().length) continue; // сховане фільтром чи в згорнутому вузлі
+      const s = t.data.toLowerCase();
+      for (let i = s.indexOf(q); i >= 0; i = s.indexOf(q, i + q.length)) {
+        const r = new Range(); r.setStart(t, i); r.setEnd(t, i + q.length); out.push(r);
+      }
+    }
+  }
+  return out;
+}
+
+function paintSearch() {
+  const info = $('#searchInfo');
+  info.hidden = !Search.q;
+  info.textContent = Search.ranges.length ? `${Search.i + 1} / ${Search.ranges.length}` : 'не знайдено';
+  if (!hasHL) return;
+  if (Search.ranges.length) CSS.highlights.set('ssr-search', new Highlight(...Search.ranges)); else CSS.highlights.delete('ssr-search');
+  const cur = Search.ranges[Search.i];
+  if (cur) CSS.highlights.set('ssr-search-cur', new Highlight(cur)); else CSS.highlights.delete('ssr-search-cur');
+}
+
+function scrollToCurrent() {
+  const cur = Search.ranges[Search.i];
+  if (cur && cur.startContainer.parentElement) cur.startContainer.parentElement.scrollIntoView({ block: 'nearest' });
+}
+
+function runSearch(query) {
+  Search.q = String(query || '').trim().toLowerCase();
+  if (!Search.q) return clearSearch();
+  expandMatches(Search.q);
+  Search.ranges = collectRanges(Search.q);
+  Search.i = Search.ranges.length ? 0 : -1;
+  paintSearch();
+  scrollToCurrent();
+}
+
+// Після нових рядків чи відкриття іншого запису — перераховуємо, не стрибаючи по екрану
+function refreshSearch(expand = false) {
+  clearTimeout(Search.timer);
+  Search.timer = setTimeout(() => {
+    if (!Search.q) return;
+    if (expand) expandMatches(Search.q);
+    Search.ranges = collectRanges(Search.q);
+    Search.i = Search.ranges.length ? Math.min(Math.max(Search.i, 0), Search.ranges.length - 1) : -1;
+    paintSearch();
+  }, 120);
+}
+
+function stepSearch(dir) {
+  if (!Search.ranges.length) return;
+  Search.i = (Search.i + dir + Search.ranges.length) % Search.ranges.length;
+  paintSearch();
+  scrollToCurrent();
+}
+
+function clearSearch() {
+  Search.q = ''; Search.ranges = []; Search.i = -1;
+  if (hasHL) { CSS.highlights.delete('ssr-search'); CSS.highlights.delete('ssr-search-cur'); }
+  $('#searchInfo').hidden = true;
+}
+
+window.panelSearch = (action, query) => {
+  if (action === 'performSearch') runSearch(query);
+  else if (action === 'nextSearchResult') stepSearch(1);
+  else if (action === 'previousSearchResult') stepSearch(-1);
+  else if (action === 'cancelSearch') clearSearch();
+};
 
 // Клавіатура, як у Network: ↑/↓ — сусідній рядок, Esc — закрити деталі
 document.addEventListener('keydown', (ev) => {
@@ -827,9 +942,16 @@ function parseLogLines(text) {
 function logRow(t = {}) {
   const name = el('input', { class: 'l-name', placeholder: 'Назва кнопки, напр. Checkout' });
   name.value = t.name || '';
+  // Колір кнопки: порожньо — звичайна сіра; ↺ повертає без кольору
+  const color = el('input', { type: 'color', class: 'l-color', title: 'Колір кнопки' });
+  const reset = el('button', { type: 'button', class: 'mini ghost l-reset', title: 'Без кольору' }, '↺');
+  const setColor = (c) => { color.value = c || '#8a8a8a'; color.dataset.unset = c ? '' : '1'; reset.hidden = !c; };
+  color.addEventListener('input', () => { color.dataset.unset = ''; reset.hidden = false; });
+  reset.onclick = () => setColor('');
+  setColor(t.color);
   const url = el('input', { class: 'l-url', placeholder: 'https://logs.example.com/search?q={{checkoutId}}  або  https://admin.example.com/orders/{{orderId}}  — можна справжню лінку з ID, дати стануть {{today}}' });
   url.value = t.url || '';
-  return el('div', { class: 'l-row' }, name, url,
+  return el('div', { class: 'l-row' }, name, el('span', { class: 'l-colorbox' }, color, reset), url,
     el('button', { type: 'button', class: 'mini danger', title: 'Прибрати', onclick: (ev) => ev.target.closest('.l-row').remove() }, '×'));
 }
 function renderLogEditor() {
@@ -839,7 +961,10 @@ function renderLogEditor() {
   (ts.length ? ts : [{}]).forEach((t) => box.append(logRow(t)));
 }
 const readLogEditor = () => [...document.querySelectorAll('#logList .l-row')]
-  .map((r) => ({ name: r.querySelector('.l-name').value.trim(), url: templatize(r.querySelector('.l-url').value.trim()) }))
+  .map((r) => {
+    const c = r.querySelector('.l-color');
+    return { name: r.querySelector('.l-name').value.trim(), url: templatize(r.querySelector('.l-url').value.trim()), color: c.dataset.unset ? '' : c.value };
+  })
   .filter((t) => t.name || t.url);
 $('#logAdd').onclick = () => { $('#logList').append(logRow()); $('#logList').lastChild.querySelector('input').focus(); };
 
@@ -942,7 +1067,7 @@ $('#s_save').onclick = () => {
   if (noName) { $('#s_err').textContent = 'У кожного логу має бути назва кнопки'; return; }
   const noId = logs.find((t) => !/^https?:\/\//i.test(t.url) || !usedVars(t.url).length);
   if (noId) { $('#s_err').textContent = `«${noId.name}»: потрібна лінка, де є {{checkoutId}} чи {{orderId}} (або справжній ID)`; return; }
-  S.logTemplates = logs.map((t) => `${t.name} | ${t.url}`).join('\n');
+  S.logTemplates = logs.map((t) => `${t.name} | ${t.url}${t.color ? ` | ${t.color}` : ''}`).join('\n');
   const envs = readEnvEditor();
   const noUrl = envs.find((e) => !e.grpcUrl);
   if (noUrl) { $('#s_err').textContent = `Середовище «${noUrl.name || 'без назви'}»: вкажи gRPC URL`; return; }
@@ -1025,9 +1150,7 @@ $('#jump').onclick = jumpToLatest;
 // версія в підписі — з manifest.json
 try { const v = chrome.runtime.getManifest().version; $('#creditVer').firstChild.textContent = `SSR State v${v} · made by `; } catch {}
 $('#envChip').onclick = () => { if ($('#settings').hidden) openSettings(); };
-$('#oid').onclick = () => { if (lastOrder.id) copy(lastOrder.id, $('#oid')); };
-$('#cid').onclick = () => { if ($('#cid').dataset.id) copy($('#cid').dataset.id, $('#cid')); else openSettings(); };
-$('#clear').onclick = () => { closeDetails(); listEl.textContent = ''; items.clear(); lastBy.clear(); unseen = 0; renderJump(); $('#empty').hidden = false; };
+$('#clear').onclick = () => { closeDetails(); listEl.textContent = ''; items.clear(); lastBy.clear(); unseen = 0; renderJump(); $('#empty').hidden = false; if (Search.q) refreshSearch(); };
 
 function bindToggle(id, key, cls) {
   const box = $('#' + id);
@@ -1047,9 +1170,10 @@ function applyFilter(only) {
     r.classList.toggle('hidden-by-filter', !!f && !hay.includes(f));
   }
 }
-$('#filter').oninput = () => applyFilter();
+$('#filter').oninput = () => { applyFilter(); if (Search.q) refreshSearch(); };
+$('#showActions').addEventListener('change', () => { if (Search.q) refreshSearch(); });
+$('#onlyChanges').addEventListener('change', () => { if (Search.q) refreshSearch(); });
 
-showOrderId();
 pageVars();
 connectBg();
 if (hasRuntime && S.autoBridge === '1') startBridge(); else checkHttp();

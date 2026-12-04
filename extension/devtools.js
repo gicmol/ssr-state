@@ -38,4 +38,8 @@ chrome.devtools.panels.create('SSR State', '', PANEL, (panel) => {
     panelWin = win;
     while (buffer.length) win.ingest(buffer.shift());
   });
+  // Cmd/Ctrl+F: рядок пошуку малюють самі DevTools, а шукати мусить вкладка
+  panel.onSearch.addListener((action, query) => {
+    if (panelWin && panelWin.panelSearch) panelWin.panelSearch(action, query);
+  });
 });

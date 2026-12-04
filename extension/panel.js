@@ -389,15 +389,22 @@ function parseLogTemplates(text) {
 const LINK_VARS = ['checkoutId', 'orderId'];
 const usedVars = (url) => LINK_VARS.filter((k) => url.includes(`{{${k}}}`));
 
+// Дати в лінці: {{today}} — 04.12.2026, {{todayIso}} — 2026-12-04 (сьогодні на момент кліку)
+function dateVars(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return { today: `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`, todayIso: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
+}
+
 function templatize(url) {
-  if (usedVars(url).length) return url;
   // у лінках ID часто стоїть одразу після %22 чи %2F, тож перевірку «перед ID нема літери/цифри» тут прибираємо
-  const re = new RegExp(S.checkoutRe.replace(/^\(\?<![^)]*\)/, ''), 'gi');
-  url = url.replace(re, '{{checkoutId}}');
-  if (usedVars(url).length) return url;
+  if (!url.includes('{{checkoutId}}')) url = url.replace(new RegExp(S.checkoutRe.replace(/^\(\?<![^)]*\)/, ''), 'gi'), '{{checkoutId}}');
   // лінка на ордер в адмінці: відомий orderId, інакше щось схоже на uuid
-  if (lastOrder.id && url.includes(lastOrder.id)) return url.split(lastOrder.id).join('{{orderId}}');
-  return url.replace(/[a-z]{0,4}[0-9a-f]{6,}(?:-[0-9a-f]{4,}){3,4}/i, '{{orderId}}');
+  if (!url.includes('{{orderId}}')) {
+    if (lastOrder.id && url.includes(lastOrder.id)) url = url.split(lastOrder.id).join('{{orderId}}');
+    else url = url.replace(/[a-z]{0,4}[0-9a-f]{6,}(?:-[0-9a-f]{4,}){3,4}/i, '{{orderId}}');
+  }
+  // конкретні дати → сьогоднішня
+  return url.replace(/(?<!\d)\d{2}\.\d{2}\.\d{4}(?!\d)/g, '{{today}}').replace(/(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)/g, '{{todayIso}}');
 }
 
 // ---------- orderId: uuid платежу з відповіді GetState ----------
@@ -466,6 +473,7 @@ function openLogs(t, ids) {
   // ID підставляємо як є (вони з безпечних символів), щоб не зламати кодування решти лінки
   let url = t.url;
   for (const k of usedVars(url)) { if (!ids[k]) return; url = url.split(`{{${k}}}`).join(ids[k]); }
+  for (const [k, v] of Object.entries(dateVars())) url = url.split(`{{${k}}}`).join(v);
   window.open(url, '_blank');
 }
 
@@ -819,7 +827,7 @@ function parseLogLines(text) {
 function logRow(t = {}) {
   const name = el('input', { class: 'l-name', placeholder: 'Назва кнопки, напр. Checkout' });
   name.value = t.name || '';
-  const url = el('input', { class: 'l-url', placeholder: 'https://logs.example.com/search?q={{checkoutId}}  або  https://admin.example.com/orders/{{orderId}}  — можна справжню лінку з ID' });
+  const url = el('input', { class: 'l-url', placeholder: 'https://logs.example.com/search?q={{checkoutId}}  або  https://admin.example.com/orders/{{orderId}}  — можна справжню лінку з ID, дати стануть {{today}}' });
   url.value = t.url || '';
   return el('div', { class: 'l-row' }, name, url,
     el('button', { type: 'button', class: 'mini danger', title: 'Прибрати', onclick: (ev) => ev.target.closest('.l-row').remove() }, '×'));

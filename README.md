@@ -19,7 +19,7 @@ Chrome (сторінка) ──дія──▶ вкладка DevTools ──�
 1. Node.js 18+ і git: `brew install node git`
 2. Склонувати репозиторій у постійне місце:
    ```bash
-   git clone git@github.com:gicmol/ssr-state.git ~/tools/ssr-state
+   git clone https://github.com/gicmol/ssr-state.git ~/tools/ssr-state
    cd ~/tools/ssr-state && bash install.sh
    ```
 3. `chrome://extensions` → увімкнути *Developer mode* → *Load unpacked* → вибрати папку `~/tools/ssr-state`.
@@ -34,6 +34,14 @@ Chrome (сторінка) ──дія──▶ вкладка DevTools ──�
 Вкладка раз на кілька годин перевіряє репозиторій. Коли є нова версія, з'являється рядок **«Є оновлення … [Оновити]»**. Кнопка робить `git pull` і перезапускає розширення, після чого треба перевідкрити DevTools. Вручну те саме: `cd ~/tools/ssr-state && git pull`, потім ↻ у розширення на `chrome://extensions`.
 
 Якщо в папці є власні зміни файлів, оновлення не запускається, щоб їх не затерти.
+
+Репозиторій публічний: клонувати й оновлюватись можна без акаунта GitHub, SSH-ключів і токенів. Пушити може тільки автор.
+
+Хто клонував раніше через `git@github.com:…`, переключіться на HTTPS, щоб оновлення не просили ключ:
+
+```bash
+cd ~/tools/ssr-state && git remote set-url origin https://github.com/gicmol/ssr-state.git
+```
 
 ## Випуск нової версії (для автора)
 

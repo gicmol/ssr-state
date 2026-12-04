@@ -334,6 +334,8 @@ function addEntry(e) {
   const key = [e.source, e.env || '', (e.request && e.request.checkoutId) || '', e.method].join('|');
   const prev = e.ok ? lastBy.get(key) : undefined;
   const it = { kind: 'grpc', ...e, hasPrev: prev !== undefined };
+  it.orderId = e.ok ? findOrderId(e.response) : '';
+  if (it.orderId) rememberOrderId(it.orderId, e.request && e.request.checkoutId);
   it.d = GrpcDiff.diff(it.hasPrev ? prev : e.response, e.response);
   it.chs = it.hasPrev ? GrpcDiff.changes(it.d) : [];
   it.cnt = GrpcDiff.counts(it.chs);
@@ -384,11 +386,61 @@ function parseLogTemplates(text) {
   }).filter((t) => /^https?:\/\//i.test(t.url));
 }
 
+const LINK_VARS = ['checkoutId', 'orderId'];
+const usedVars = (url) => LINK_VARS.filter((k) => url.includes(`{{${k}}}`));
+
 function templatize(url) {
-  if (url.includes('{{checkoutId}}')) return url;
+  if (usedVars(url).length) return url;
   // у лінках ID часто стоїть одразу після %22 чи %2F, тож перевірку «перед ID нема літери/цифри» тут прибираємо
   const re = new RegExp(S.checkoutRe.replace(/^\(\?<![^)]*\)/, ''), 'gi');
-  return url.replace(re, '{{checkoutId}}');
+  url = url.replace(re, '{{checkoutId}}');
+  if (usedVars(url).length) return url;
+  // лінка на ордер в адмінці: відомий orderId, інакше щось схоже на uuid
+  if (lastOrder.id && url.includes(lastOrder.id)) return url.split(lastOrder.id).join('{{orderId}}');
+  return url.replace(/[a-z]{0,4}[0-9a-f]{6,}(?:-[0-9a-f]{4,}){3,4}/i, '{{orderId}}');
+}
+
+// ---------- orderId: uuid з масиву платежів у відповіді GetState ----------
+// Шукаємо масив обʼєктів з uuid і платіжними полями (amount/invoice/currency/status), беремо найсвіжіший запис
+function findOrderId(resp) {
+  let best = null;
+  const ts = (o) => (o && o.created && typeof o.created === 'object' ? Number(o.created.seconds) || 0 : 0);
+  const walk = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 12) return;
+    if (Array.isArray(v)) {
+      v.forEach((x, i) => {
+        if (x && typeof x === 'object' && typeof x.uuid === 'string' && x.uuid
+          && ['amount', 'invoice', 'currency', 'status'].some((k) => k in x)) {
+          const c = { id: x.uuid, t: ts(x), i };
+          if (!best || c.t > best.t || (c.t === best.t && c.i >= best.i)) best = c;
+        }
+      });
+    }
+    for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(resp, 0);
+  return best ? best.id : '';
+}
+
+// Останній знайдений orderId: живе, доки не знайдеться новий (як і checkoutId для логів)
+let lastOrder = { id: '', checkoutId: '' };
+try { lastOrder = { ...lastOrder, ...JSON.parse(localStorage.getItem('gsc.lastOrder') || '{}') }; } catch {}
+
+function rememberOrderId(id, checkoutId) {
+  if (!id || id === lastOrder.id) return;
+  lastOrder = { id, checkoutId: checkoutId || '' };
+  try { localStorage.setItem('gsc.lastOrder', JSON.stringify(lastOrder)); } catch {}
+  showOrderId();
+  renderLogBar();
+}
+
+function showOrderId() {
+  const o = $('#oid');
+  if (!o) return;
+  const id = lastOrder.id;
+  o.hidden = !id;
+  o.textContent = id ? `orderId: ${id.length > 18 ? id.slice(0, 10) + '…' + id.slice(-4) : id}` : '';
+  o.title = id ? `${id} — клік, щоб скопіювати · у шаблонах {{orderId}}` : '';
 }
 
 // Останній знайдений checkoutId для кнопок логів: не зникає, коли сторінка без ID
@@ -404,18 +456,22 @@ function rememberLogCheckoutId(id) {
 
 function currentCheckoutId() { return $('#cid').dataset.id || ''; }
 
-function openLogs(t, id) {
-  if (!id) return;
-  // ID підставляємо як є (він складається з безпечних символів), щоб не зламати кодування решти лінки
-  window.open(t.url.split('{{checkoutId}}').join(id), '_blank');
+function openLogs(t, ids) {
+  // ID підставляємо як є (вони з безпечних символів), щоб не зламати кодування решти лінки
+  let url = t.url;
+  for (const k of usedVars(url)) { if (!ids[k]) return; url = url.split(`{{${k}}}`).join(ids[k]); }
+  window.open(url, '_blank');
 }
 
-// Кнопки логів: по одній на кожен шаблон, з його назвою
-function logButtons(id, small = false) {
+// Кнопки логів/адмінки: по одній на кожен шаблон; активна, коли відомі всі ID з її лінки
+function logButtons(ids, small = false) {
   return parseLogTemplates(S.logTemplates).map((t) => {
-    const b = el('button', { class: small ? 'logs mini' : 'logs', title: id ? `${t.name}: логи для ${id}` : 'checkoutId невідомий' }, t.name);
-    b.disabled = !id;
-    b.onclick = (ev) => { ev.stopPropagation(); openLogs(t, id); };
+    const need = usedVars(t.url);
+    const missing = need.filter((k) => !ids[k]);
+    const b = el('button', { class: small ? 'logs mini' : 'logs',
+      title: missing.length ? `${missing.join(', ')} невідомий` : `${t.name}: ${need.map((k) => ids[k]).join(' · ')}` }, t.name);
+    b.disabled = !need.length || missing.length > 0;
+    b.onclick = (ev) => { ev.stopPropagation(); openLogs(t, ids); };
     return b;
   });
 }
@@ -425,10 +481,17 @@ function renderLogBar() {
   if (!bar) return;
   bar.textContent = '';
   const id = currentCheckoutId() || logCheckoutId;
-  const btns = logButtons(id);
+  const btns = logButtons({ checkoutId: id, orderId: lastOrder.id });
   // ID не з поточної сторінки — підказуємо, що лінка веде на попередній checkout
-  if (id && !currentCheckoutId()) btns.forEach((b) => { b.title += ' (останній знайдений checkout)'; });
+  if (id && !currentCheckoutId()) btns.forEach((b) => { if (!b.disabled && b.title.includes(id)) b.title += ' (останній знайдений checkout)'; });
   bar.append(...btns);
+}
+
+// ID для кнопок у деталях: з самого запису; orderId — свій, інакше останній відомий для того ж checkout
+function entryIds(it) {
+  const checkoutId = (it.request && it.request.checkoutId) || '';
+  const orderId = it.orderId || (checkoutId && lastOrder.checkoutId === checkoutId ? lastOrder.id : '');
+  return { checkoutId, orderId };
 }
 
 // ---------- деталі (праворуч) ----------
@@ -478,7 +541,7 @@ function renderDetails(it) {
     el('span', { class: 'muted' }, fmtTime(it.time) + (it.durationMs != null ? ` · ${Math.round(it.durationMs)} ms` : it.duration ? ` · ${it.duration}` : '')),
     ...badgesFor(it),
     it.hasPrev ? $('#onlyChangesWrap') : null,
-    el('span', { class: 'd-actions' }, bReq, bResp, bCurl, ...logButtons(it.request && it.request.checkoutId, true)), close].filter(Boolean));
+    el('span', { class: 'd-actions' }, bReq, bResp, bCurl, ...logButtons(entryIds(it), true)), close].filter(Boolean));
 
   if (!it.ok) {
     dBody.append(el('div', { class: 'errbox' }, it.status?.details || it.error || 'Помилка'));
@@ -552,7 +615,7 @@ async function callWatched(reason) {
     let watch;
     try { watch = JSON.parse(S.watch); } catch { throw new Error('Налаштування: «Методи» — некоректний JSON'); }
     const pv = await pageVars();
-    const vars = { userIp: S.userIp, ...pv };
+    const vars = { userIp: S.userIp, orderId: lastOrder.id, ...pv };
     const conn = connFor(lastPageUrl);
     if (!conn) throw new Error(`${originOf(lastPageUrl) || 'Ця сторінка'} не належить жодному середовищу — додай її в ⚙ → Середовища`);
     for (const w of [].concat(watch)) {
@@ -688,7 +751,7 @@ async function checkForUpdate(force = false) {
   if (!r.ok || !r.git || !r.behind) { bar.hidden = true; return; }
   bar.textContent = '';
   bar.append(el('span', {}, `Є оновлення SSR State v${r.remote} (зараз v${r.local}).`),
-    el('button', { class: 'mini primary', onclick: applyUpdate }, 'Оновити'),
+    el('button', { class: 'primary upd', onclick: applyUpdate }, '⟳ Оновити'),
     el('button', { class: 'mini ghost', title: 'Нагадати пізніше', onclick: () => { bar.hidden = true; } }, '×'));
   bar.hidden = false;
 }
@@ -750,7 +813,7 @@ function parseLogLines(text) {
 function logRow(t = {}) {
   const name = el('input', { class: 'l-name', placeholder: 'Назва кнопки, напр. Checkout' });
   name.value = t.name || '';
-  const url = el('input', { class: 'l-url', placeholder: 'https://logs.example.com/search?q={{checkoutId}}  — або встав справжню лінку з ID' });
+  const url = el('input', { class: 'l-url', placeholder: 'https://logs.example.com/search?q={{checkoutId}}  або  https://admin.example.com/orders/{{orderId}}  — можна справжню лінку з ID' });
   url.value = t.url || '';
   return el('div', { class: 'l-row' }, name, url,
     el('button', { type: 'button', class: 'mini danger', title: 'Прибрати', onclick: (ev) => ev.target.closest('.l-row').remove() }, '×'));
@@ -863,8 +926,8 @@ $('#s_save').onclick = () => {
   const logs = readLogEditor();
   const noName = logs.find((t) => !t.name);
   if (noName) { $('#s_err').textContent = 'У кожного логу має бути назва кнопки'; return; }
-  const noId = logs.find((t) => !/^https?:\/\//i.test(t.url) || !t.url.includes('{{checkoutId}}'));
-  if (noId) { $('#s_err').textContent = `Лог «${noId.name}»: потрібна лінка, де є {{checkoutId}} або справжній ID`; return; }
+  const noId = logs.find((t) => !/^https?:\/\//i.test(t.url) || !usedVars(t.url).length);
+  if (noId) { $('#s_err').textContent = `«${noId.name}»: потрібна лінка, де є {{checkoutId}} чи {{orderId}} (або справжній ID)`; return; }
   S.logTemplates = logs.map((t) => `${t.name} | ${t.url}`).join('\n');
   const envs = readEnvEditor();
   const noUrl = envs.find((e) => !e.grpcUrl);
@@ -881,7 +944,7 @@ $('#s_save').onclick = () => {
   if (selectedId != null) renderDetails(items.get(selectedId));
 };
 
-const VAR_FIELDS = { checkoutId: '{{checkoutId}}', userIp: '{{userIp}}', userAgent: '{{userAgent}}' };
+const VAR_FIELDS = { checkoutId: '{{checkoutId}}', userIp: '{{userIp}}', userAgent: '{{userAgent}}', orderId: '{{orderId}}' };
 function withVars(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
   return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, k in VAR_FIELDS && (v === '' || v == null) ? VAR_FIELDS[k] : withVars(v)]));
@@ -948,6 +1011,7 @@ $('#jump').onclick = jumpToLatest;
 // версія в підписі — з manifest.json
 try { const v = chrome.runtime.getManifest().version; $('#creditVer').firstChild.textContent = `SSR State v${v} · made by `; } catch {}
 $('#envChip').onclick = () => { if ($('#settings').hidden) openSettings(); };
+$('#oid').onclick = () => { if (lastOrder.id) copy(lastOrder.id, $('#oid')); };
 $('#cid').onclick = () => { if ($('#cid').dataset.id) copy($('#cid').dataset.id, $('#cid')); else openSettings(); };
 $('#clear').onclick = () => { closeDetails(); listEl.textContent = ''; items.clear(); lastBy.clear(); unseen = 0; renderJump(); $('#empty').hidden = false; };
 
@@ -971,6 +1035,7 @@ function applyFilter(only) {
 }
 $('#filter').oninput = () => applyFilter();
 
+showOrderId();
 pageVars();
 connectBg();
 if (hasRuntime && S.autoBridge === '1') startBridge(); else checkHttp();

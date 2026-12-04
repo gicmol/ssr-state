@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SSR State",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "SSR State by bugkachu — вкладка DevTools: після кожної дії на сторінці викликає gRPC (GetState) і підсвічує, що змінилось.",
   "devtools_page": "extension/devtools.html",
   "host_permissions": [

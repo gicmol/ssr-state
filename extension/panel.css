@@ -283,3 +283,6 @@ button.ghost { border-color: transparent; background: none; color: var(--muted);
 
 #updateBar { flex: none; display: flex; gap: 8px; align-items: center; padding: 4px 8px; font-size: 12px; background: var(--add-bg); border-bottom: 1px solid var(--border); }
 #updateBar[hidden] { display: none; }
+#updateBar { font-size: 13px; padding: 6px 10px; }
+#updateBar button.upd { font-size: 13px; font-weight: 600; padding: 4px 16px; border-radius: 6px; }
+#oid { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--accent); border-color: var(--accent); }

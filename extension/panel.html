@@ -15,6 +15,7 @@
     <span class="spacer"></span>
     <button id="envChip" class="pill" title="Середовище">env: …</button>
     <button id="cid" class="pill" title="checkoutId">checkoutId: …</button>
+    <button id="oid" class="pill" hidden></button>
     <span id="logBtns"></span>
     <button id="bridgeState" class="pill" title="Стан локального моста">міст: ?</button>
     <button id="importBtn" title="Вставити рядки з логів">⤓ Імпорт</button>
@@ -36,7 +37,7 @@
       <div id="s_methods"></div>
     </section>
     <section class="s-block">
-      <div class="s-head"><b>Логи</b> <span class="muted">кожен рядок — окрема кнопка · можна вставити справжню лінку, ID заміниться сам</span></div>
+      <div class="s-head"><b>Логи й адмінка</b> <span class="muted">кожен рядок — окрема кнопка · у лінці {{checkoutId}} чи {{orderId}} · можна вставити справжню лінку, ID заміниться сам</span></div>
       <div id="logList"></div>
       <button id="logAdd" type="button">+ лог</button>
     </section>
@@ -48,7 +49,7 @@
         <label class="wide">Шаблон пошуку checkoutId <input id="s_checkoutRe"></label>
         <label class="wide">Metadata до запитів <small class="muted">(рядок «ключ: значення»)</small>
           <textarea id="s_headers" rows="2" placeholder="x-request-source: qa"></textarea></label>
-        <label class="wide">Методи, які викликати (JSON) <small class="muted">змінні: {{checkoutId}} {{userAgent}} {{userIp}}</small>
+        <label class="wide">Методи, які викликати (JSON) <small class="muted">змінні: {{checkoutId}} {{orderId}} {{userAgent}} {{userIp}}</small>
           <textarea id="s_watch" rows="6" spellcheck="false"></textarea></label>
       </div>
     </details>

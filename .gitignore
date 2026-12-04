@@ -1,0 +1,13 @@
+# Локальне для кожної машини — генерує install.sh
+bridge/native-host.sh
+bridge/native-host.log
+# Ключі й сертифікати не комітимо ніколи
+*.pem
+*.key
+*.crt
+# Тестові артефакти
+test/*.png
+test/*.log
+.DS_Store
+node_modules/
+test/.fake-n

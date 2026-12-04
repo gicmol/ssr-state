@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- SSR State · © 2026 bugkachu. Made by bugkachu. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="toolbar">
+    <button id="callNow" class="primary" title="Викликати зараз">▶ GetState</button>
+    <label title="Автоматично викликати після кожної дії сторінки"><input type="checkbox" id="auto"> Авто</label>
+    <span class="sep"></span>
+    <label><input type="checkbox" id="showActions" checked> Дії сторінки</label>
+    <input id="filter" type="search" placeholder="Фільтр за методом">
+    <span class="spacer"></span>
+    <button id="envChip" class="pill" title="Середовище">env: …</button>
+    <button id="cid" class="pill" title="checkoutId">checkoutId: …</button>
+    <span id="logBtns"></span>
+    <button id="bridgeState" class="pill" title="Стан локального моста">міст: ?</button>
+    <button id="importBtn" title="Вставити рядки з логів">⤓ Імпорт</button>
+    <button id="clear" title="Очистити полотно">⌀</button>
+    <button id="settingsBtn" title="Налаштування · SSR State by bugkachu">⚙</button>
+  </div>
+
+  <div id="updateBar" hidden></div>
+  <div id="envPrompt" hidden></div>
+
+  <div id="settings" class="drawer" hidden>
+    <section class="s-block">
+      <div class="s-head"><b>Середовища</b> <span class="muted">вкладка сама вибирає середовище за адресою відкритої сторінки</span></div>
+      <div id="envList"></div>
+      <button id="envAdd" type="button">+ Середовище</button>
+    </section>
+    <section class="s-block">
+      <div class="s-head"><b>Метод</b> <span id="s_methodNow" class="mono"></span> <button id="s_list" type="button" class="mini">обрати з reflection</button> <span id="s_listMsg" class="muted small"></span></div>
+      <div id="s_methods"></div>
+    </section>
+    <section class="s-block">
+      <div class="s-head"><b>Логи</b> <span class="muted">кожен рядок — окрема кнопка · можна вставити справжню лінку, ID заміниться сам</span></div>
+      <div id="logList"></div>
+      <button id="logAdd" type="button">+ лог</button>
+    </section>
+    <details class="s-block more">
+      <summary>Додатково</summary>
+      <div class="grid">
+        <label>userIp <input id="s_userIp" placeholder="203.0.113.10"></label>
+        <label>checkoutId вручну <small class="muted">(порожньо — зі сторінки)</small> <input id="s_manualCheckoutId" placeholder="cm1_…"></label>
+        <label class="wide">Шаблон пошуку checkoutId <input id="s_checkoutRe"></label>
+        <label class="wide">Metadata до запитів <small class="muted">(рядок «ключ: значення»)</small>
+          <textarea id="s_headers" rows="2" placeholder="x-request-source: qa"></textarea></label>
+        <label class="wide">Методи, які викликати (JSON) <small class="muted">змінні: {{checkoutId}} {{userAgent}} {{userIp}}</small>
+          <textarea id="s_watch" rows="6" spellcheck="false"></textarea></label>
+      </div>
+    </details>
+    <div class="drawer-actions">
+      <span class="credit" id="creditVer">SSR State · made by <b>bugkachu</b></span>
+      <span id="s_err" class="err"></span>
+      <button id="s_save" class="primary">Зберегти</button>
+    </div>
+  </div>
+
+  <div id="import" class="drawer" hidden>
+    <div>Встав рядки з логів (по одному JSON на рядок, з полями <code>grpc_method</code>, <code>grpc_request</code>, <code>grpc_response</code>):</div>
+    <textarea id="importText" rows="8" spellcheck="false"></textarea>
+    <div class="drawer-actions">
+      <span id="importErr" class="err"></span>
+      <button id="importGo" class="primary">Додати на полотно</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="listPane">
+      <div class="row head"><span class="c-time">Час</span><span class="c-tag"></span><span class="c-name">Назва</span><span class="c-st">Статус</span><span class="c-badges">Зміни</span></div>
+      <div id="list"></div>
+      <div id="empty" class="empty">
+        Потік порожній.<br>
+        Онови сторінку чи клікни щось на ній (з увімкненим «Авто»), або натисни <b>▶ GetState</b>.<br>
+        <small>Клік по рядку — деталі праворуч · ↑/↓ — сусідній рядок · Esc — закрити деталі</small><br>
+        <small class="credit">SSR State · made by bugkachu</small>
+      </div>
+      <button id="jump" hidden>↓ нові</button>
+    </div>
+    <div id="split" hidden title="Потягни, щоб змінити ширину"></div>
+    <div id="details" hidden>
+      <div id="dHead"></div>
+      <label id="onlyChangesWrap" class="d-opt" title="Сховати в дереві все, що не змінилось"><input type="checkbox" id="onlyChanges"> лише зміни</label>
+      <div id="dBody"></div>
+    </div>
+  </div>
+
+  <script src="diff.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

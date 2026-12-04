@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SSR State",
+  "version": "0.4.0",
+  "description": "SSR State by bugkachu — вкладка DevTools: після кожної дії на сторінці викликає gRPC (GetState) і підсвічує, що змінилось.",
+  "devtools_page": "extension/devtools.html",
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAujU+zksCi4Dz71GVe0bfqq/2rXkWIueQIy2GDna5Usieah5titdyQsNkI/ZH2w2xenDLo1/hh8D8Dg3bKGsbU0diQDMfjhZ1DgsIIJUs9Wz037GlHM6qQzDoeISgr+tqDcrA+q9l8KVwdOV9zIMW7F/LU1iPoHwlW4oYrzpsQQYj1YNyk39k84PKiV8SRs5LkEjutT4gLGNF/Rz7Ii0rlO439FCLWbwQphF/GxJG9FiGALKFLDUQoVMm2HCifdVyxWfnsAp500yzlW84hnje6Ke249iLCq/XTo43yET8QJr0tAJSVb/um1k75+RGwQxxHl+FoITY5K2aE1qzL1u6PwIDAQAB",
+  "background": {
+    "service_worker": "extension/background.js"
+  },
+  "permissions": [
+    "nativeMessaging"
+  ]
+}

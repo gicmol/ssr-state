@@ -19,7 +19,7 @@ Chrome (сторінка) ──дія──▶ вкладка DevTools ──�
 1. Node.js 18+ і git: `brew install node git`
 2. Склонувати репозиторій у постійне місце:
    ```bash
-   git clone <адреса репозиторію> ~/tools/ssr-state
+   git clone git@github.com:gicmol/ssr-state.git ~/tools/ssr-state
    cd ~/tools/ssr-state && bash install.sh
    ```
 3. `chrome://extensions` → увімкнути *Developer mode* → *Load unpacked* → вибрати папку `~/tools/ssr-state`.

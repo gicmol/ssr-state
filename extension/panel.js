@@ -400,25 +400,31 @@ function templatize(url) {
   return url.replace(/[a-z]{0,4}[0-9a-f]{6,}(?:-[0-9a-f]{4,}){3,4}/i, '{{orderId}}');
 }
 
-// ---------- orderId: uuid з масиву платежів у відповіді GetState ----------
-// Шукаємо масив обʼєктів з uuid і платіжними полями (amount/invoice/currency/status), беремо найсвіжіший запис
+// ---------- orderId: uuid платежу з відповіді GetState ----------
+// Будь-який обʼєкт (на будь-якій глибині, у масиві чи ні), де є uuid і платіжні поля; беремо найсвіжіший
+const ORDER_KEYS = ['amount', 'invoice', 'currency', 'status', 'exponent', 'isEditableAmount', 'cascadable'];
 function findOrderId(resp) {
-  let best = null;
-  const ts = (o) => (o && o.created && typeof o.created === 'object' ? Number(o.created.seconds) || 0 : 0);
+  let best = null, n = 0;
+  const ts = (o) => {
+    const c = o && o.created;
+    if (c && typeof c === 'object') return Number(c.seconds) || 0;
+    const t = Date.parse(c || '');
+    return Number.isNaN(t) ? 0 : t / 1000;
+  };
   const walk = (v, depth) => {
-    if (!v || typeof v !== 'object' || depth > 12) return;
-    if (Array.isArray(v)) {
-      v.forEach((x, i) => {
-        if (x && typeof x === 'object' && typeof x.uuid === 'string' && x.uuid
-          && ['amount', 'invoice', 'currency', 'status'].some((k) => k in x)) {
-          const c = { id: x.uuid, t: ts(x), i };
-          if (!best || c.t > best.t || (c.t === best.t && c.i >= best.i)) best = c;
-        }
-      });
+    if (!v || typeof v !== 'object' || depth > 20) return;
+    if (!Array.isArray(v)) {
+      const id = v.uuid ?? v.UUID ?? v.Uuid;
+      if (typeof id === 'string' && id && ORDER_KEYS.some((k) => k in v)) {
+        const c = { id, t: ts(v), i: n++ };
+        if (!best || c.t > best.t || (c.t === best.t && c.i >= best.i)) best = c;
+      }
     }
     for (const x of Object.values(v)) walk(x, depth + 1);
   };
-  walk(resp, 0);
+  let r = resp;
+  if (typeof r === 'string') { try { r = JSON.parse(r); } catch {} }
+  walk(r, 0);
   return best ? best.id : '';
 }
 

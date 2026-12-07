@@ -10,9 +10,22 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Node: Chrome, запущений з Dock, не бачить PATH від Homebrew — тому шлях до node фіксуємо явно
 NODE="$(command -v node || true)"
-for c in /opt/homebrew/bin/node /usr/local/bin/node; do [ -z "$NODE" ] && [ -x "$c" ] && NODE="$c"; done
+CANDIDATES=(/opt/homebrew/bin/node /usr/local/bin/node /opt/homebrew/opt/node/bin/node /usr/local/opt/node/bin/node
+            "$HOME/.volta/bin/node" "$HOME/.asdf/shims/node" /usr/bin/node)
+if command -v brew >/dev/null 2>&1; then CANDIDATES+=("$(brew --prefix 2>/dev/null)/bin/node"); fi
+# nvm / fnm: беремо найновішу встановлену версію
+for d in "$HOME"/.nvm/versions/node/*/bin "$HOME"/.local/share/fnm/node-versions/*/installation/bin; do
+  [ -x "$d/node" ] && CANDIDATES+=("$d/node")
+done
+for c in "${CANDIDATES[@]}"; do [ -z "$NODE" ] && [ -x "$c" ] && NODE="$c"; done
 if [ -z "$NODE" ]; then
-  echo "✗ Node.js не знайдено. Встанови: brew install node (або з https://nodejs.org) і запусти ./install.sh ще раз."
+  echo "✗ Node.js не знайдено."
+  if ! command -v brew >/dev/null 2>&1; then
+    echo "  Homebrew теж не знайдено. Встанови Node.js інсталятором з https://nodejs.org (LTS, .pkg) і запусти ./install.sh ще раз."
+  else
+    echo "  Homebrew є ($(command -v brew)), але node він не поставив. Запусти: brew install node"
+    echo "  і подивись, чи немає помилок (часто це 'Permission denied' — тоді простіше поставити .pkg з https://nodejs.org)."
+  fi
   exit 1
 fi
 MAJOR="$("$NODE" -p 'process.versions.node.split(".")[0]')"

@@ -23,7 +23,10 @@ const DEFAULTS = {
   autoBridge: '1',
   onlyChanges: '0',
   showActions: '1',
+  ssrUa: '0',
 };
+// user-agent, з яким ходить сам SSR (@grpc/grpc-js) — для перемикача «UA як SSR»
+const SSR_UA = 'grpc-node-js/1.14.7';
 const OLD_CHECKOUT_RE = ['cm\\d*_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '(?:cm\\d*|a)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '(?<![A-Za-z0-9])(?:cm\\d*|a)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'];
 const REQUIRED = new Set(['bridge', 'checkoutRe', 'watch']);
 const S = new Proxy({}, {
@@ -78,6 +81,8 @@ function parseHeaders(text) {
   }
   return h;
 }
+// Metadata до запиту: «UA як SSR» + рядки з ⚙ → Додатково (свої рядки мають перевагу)
+const callHeaders = () => ({ ...(S.ssrUa === '1' ? { 'user-agent': SSR_UA } : {}), ...parseHeaders(S.headers) });
 const list = (s) => String(s).split(',').map((x) => x.trim()).filter(Boolean);
 
 function fillTemplate(v, vars) {
@@ -220,7 +225,7 @@ function grpcurlCmd(e) {
   } catch {}
   if (S.insecure === '1') parts.push('-insecure');
   parts.push('-H', `'authorization: Bearer '"$TOKEN"`);
-  for (const [k, v] of Object.entries(parseHeaders(S.headers))) parts.push('-H', `'${k}: ${v}'`);
+  for (const [k, v] of Object.entries(callHeaders())) parts.push('-H', `'${k}: ${v}'`);
   if (e.request !== undefined) parts.push('-d', `'${JSON.stringify(e.request).replace(/'/g, `'\\''`)}'`);
   parts.push(target, e.method.replace(/^\//, ''));
   return parts.join(' ');
@@ -761,7 +766,7 @@ async function callWatched(reason) {
       const t0 = Date.now();
       const r = await bridgeRequest('call', {
         url: conn.url, bearer: conn.bearer, insecure: conn.insecure,
-        headers: parseHeaders(S.headers), method: w.method, request,
+        headers: callHeaders(), method: w.method, request,
       });
       addEntry({
         source: 'live', time: t0, method: r.method || w.method, request, reason, env: conn.env, url: conn.url,
@@ -1076,6 +1081,7 @@ $('#s_save').onclick = () => {
   S.envs = JSON.stringify(envs);
   showEnv(lastPageUrl);
   for (const f of FIELDS) S[f] = $('#s_' + f).value.trim();
+  syncIp();
   $('#settings').hidden = true;
   if (!Bridge.native.running) checkHttp();
   pageVars();
@@ -1161,6 +1167,24 @@ function bindToggle(id, key, cls) {
 bindToggle('auto', 'auto');
 bindToggle('onlyChanges', 'onlyChanges', { name: 'only-changes', on: true });
 bindToggle('showActions', 'showActions', { name: 'hide-actions', on: false });
+bindToggle('ssrUa', 'ssrUa');
+
+// userIp у тулбарі — те саме значення, що в ⚙ → Додатково
+const IP_RE = /^(?:\d{1,3}\.){3}\d{1,3}$|^[0-9a-f:]+:[0-9a-f:.]*$/i;
+function syncIp() {
+  const box = $('#tbIp'), v = S.userIp;
+  if (document.activeElement !== box) box.value = v;
+  box.classList.toggle('bad', !!v && !IP_RE.test(v));
+  if (!$('#settings').hidden) $('#s_userIp').value = v;
+}
+$('#tbIp').addEventListener('input', (e) => {
+  S.userIp = e.target.value.trim();
+  e.target.classList.toggle('bad', !!S.userIp && !IP_RE.test(S.userIp));
+  if (!$('#settings').hidden) $('#s_userIp').value = S.userIp;
+});
+$('#tbIp').addEventListener('change', syncIp);
+$('#tbIp').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.target.blur(); $('#callNow').click(); } });
+syncIp();
 
 function applyFilter(only) {
   const f = $('#filter').value.trim().toLowerCase();

@@ -26,6 +26,8 @@ textarea { font-family: ui-monospace, Menlo, Consolas, monospace; width: 100%; r
   padding: 4px 8px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .toolbar label { display: flex; gap: 3px; align-items: center; white-space: nowrap; }
 #filter { width: 180px; }
+#tbIp { width: 104px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+#tbIp.bad { outline: 1px solid #d33; }
 .spacer { flex: 1; } .sep { width: 1px; height: 16px; background: var(--border); }
 .pill { font-size: 11px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); background: transparent; cursor: pointer; }
 .pill.off { color: var(--muted); border-style: dashed; }

@@ -23,10 +23,8 @@ const DEFAULTS = {
   autoBridge: '1',
   onlyChanges: '0',
   showActions: '1',
-  ssrUa: '0',
+  grpcUa: '',
 };
-// user-agent, з яким ходить сам SSR (@grpc/grpc-js) — для перемикача «UA як SSR»
-const SSR_UA = 'grpc-node-js/1.14.7';
 const OLD_CHECKOUT_RE = ['cm\\d*_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '(?:cm\\d*|a)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '(?<![A-Za-z0-9])(?:cm\\d*|a)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'];
 const REQUIRED = new Set(['bridge', 'checkoutRe', 'watch']);
 const S = new Proxy({}, {
@@ -81,8 +79,8 @@ function parseHeaders(text) {
   }
   return h;
 }
-// Metadata до запиту: «UA як SSR» + рядки з ⚙ → Додатково (свої рядки мають перевагу)
-const callHeaders = () => ({ ...(S.ssrUa === '1' ? { 'user-agent': SSR_UA } : {}), ...parseHeaders(S.headers) });
+// Metadata до запиту: UA з тулбара + рядки з ⚙ → Додатково (рядки з налаштувань мають перевагу)
+const callHeaders = () => ({ ...(S.grpcUa ? { 'user-agent': S.grpcUa } : {}), ...parseHeaders(S.headers) });
 const list = (s) => String(s).split(',').map((x) => x.trim()).filter(Boolean);
 
 function fillTemplate(v, vars) {
@@ -1167,7 +1165,13 @@ function bindToggle(id, key, cls) {
 bindToggle('auto', 'auto');
 bindToggle('onlyChanges', 'onlyChanges', { name: 'only-changes', on: true });
 bindToggle('showActions', 'showActions', { name: 'hide-actions', on: false });
-bindToggle('ssrUa', 'ssrUa');
+
+// user-agent у тулбарі — будь-який текст; порожньо — вбудований ssr-state/…
+// (перехід зі старого перемикача «UA як SSR»)
+try { if (localStorage.getItem('gsc.ssrUa') === '1' && localStorage.getItem('gsc.grpcUa') === null) S.grpcUa = 'grpc-node-js/1.14.7'; localStorage.removeItem('gsc.ssrUa'); } catch {}
+$('#tbUa').value = S.grpcUa;
+$('#tbUa').addEventListener('input', (e) => { S.grpcUa = e.target.value.trim(); });
+$('#tbUa').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.target.blur(); $('#callNow').click(); } });
 
 // userIp у тулбарі — те саме значення, що в ⚙ → Додатково
 const IP_RE = /^(?:\d{1,3}\.){3}\d{1,3}$|^[0-9a-f:]+:[0-9a-f:.]*$/i;

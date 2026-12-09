@@ -27,6 +27,7 @@ textarea { font-family: ui-monospace, Menlo, Consolas, monospace; width: 100%; r
 .toolbar label { display: flex; gap: 3px; align-items: center; white-space: nowrap; }
 #filter { width: 180px; }
 #tbIp { width: 104px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+#tbUa { width: 170px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
 #tbIp.bad { outline: 1px solid #d33; }
 .spacer { flex: 1; } .sep { width: 1px; height: 16px; background: var(--border); }
 .pill { font-size: 11px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); background: transparent; cursor: pointer; }

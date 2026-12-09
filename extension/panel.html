@@ -11,7 +11,8 @@
     <label title="Автоматично викликати після кожної дії сторінки"><input type="checkbox" id="auto"> Авто</label>
     <span class="sep"></span>
     <label title="userIp у запиті ({{userIp}}). Щоб бути власником чекауту (owner: true), впиши IP із справжнього запиту SSR. Те саме поле, що в ⚙ → Додатково">IP <input id="tbIp" class="mono" placeholder="userIp" spellcheck="false"></label>
-    <label title="Слати metadata user-agent як у SSR (grpc-node-js/1.14.7), а не ssr-state"><input type="checkbox" id="ssrUa"> UA як SSR</label>
+    <label title="metadata user-agent у gRPC-запиті. Порожньо — ssr-state/…; як у SSR — grpc-node-js/1.14.7 (є в підказці). Вписуй що хочеш">UA <input id="tbUa" class="mono" list="uaList" placeholder="ssr-state (за замовч.)" spellcheck="false"></label>
+    <datalist id="uaList"><option value="grpc-node-js/1.14.7"></option></datalist>
     <span class="sep"></span>
     <label><input type="checkbox" id="showActions" checked> Дії сторінки</label>
     <label title="У деталях сховати в дереві все, що не змінилось відносно попередньої відповіді"><input type="checkbox" id="onlyChanges"> Лише зміни</label>

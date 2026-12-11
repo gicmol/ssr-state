@@ -89,3 +89,13 @@ chrome.action.onClicked.addListener(async () => {
     await chrome.tabs.create({ url: REDIS_URL });
   }
 });
+
+// Redis Forms: запити до Redis Commander робимо тут, а не зі сторінки — з вкладки DevTools
+// (вбудований фрейм) Chrome не відправляє куки логіну, і fetch падає з «Failed to fetch».
+chrome.runtime.onMessage.addListener((m, sender, send) => {
+  if (!m || m.type !== 'redis-fetch' || sender.id !== chrome.runtime.id) return;
+  fetch(m.url, { credentials: 'include' })
+    .then(async (r) => send({ ok: r.ok, status: r.status, url: r.url, redirected: r.redirected, text: await r.text() }))
+    .catch((e) => send({ error: e.message }));
+  return true; // відповідь асинхронна
+});

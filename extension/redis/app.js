@@ -43,10 +43,24 @@
   }
 
   // ---------- api (Redis Commander) ----------
+  // Requests go through the extension's service worker: inside DevTools this page is an embedded frame,
+  // and Chrome does not send the Redis Commander login cookies from there ("Failed to fetch").
+  async function fetchText(url) {
+    let res = null;
+    try { res = await chrome.runtime.sendMessage({ type: 'redis-fetch', url }); } catch (e) {}
+    if (res) return res;
+    const r = await fetch(url, { credentials: 'include' });   // fallback: no service worker
+    return { ok: r.ok, status: r.status, url: r.url, redirected: r.redirected, text: await r.text() };
+  }
   async function api(path) {
-    const r = await fetch(base() + path, { credentials: 'include' });
+    const url = base() + path;
+    const r = await fetchText(url);
+    if (r.error) throw new Error(r.error + ' — ' + url);
+    const moved = r.redirected && r.url && new URL(r.url).origin !== new URL(url).origin;
+    if (moved) throw new Error('redirected to ' + r.url + ' — open Redis Commander in this browser and log in');
     if (!r.ok) throw new Error(r.status + ' ' + path);
-    return r.json();
+    try { return JSON.parse(r.text); }
+    catch (e) { throw new Error('not JSON from ' + path + ' (login page?) — open Redis Commander in this browser and log in'); }
   }
   async function findDb() {
     const j = await api('connections');

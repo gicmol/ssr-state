@@ -363,22 +363,10 @@
       k => { cycle(st.pr, k); rerender(); },
       () => { st.pr = {}; rerender(); });
 
-    // not empty: keys picked from "+ key"; ✓ = has a non-empty value somewhere, ✕ = empty or missing; × removes the key
+    // not empty: ✓ the key has a non-empty value somewhere, ✕ it is empty or missing
     const filled = k => data.filter(d => d.nonEmpty.has(k)).length;
-    $('ne').innerHTML = Object.keys(st.ne).map(k => {
-      const s = st.ne[k], n = s === 'in' ? filled(k) : data.length - filled(k);
-      return `<span class="chip ${s}" data-k="${esc(k)}" title="${s === 'in' ? 'not empty' : 'empty or missing'} — click to switch">${mark(s)}${esc(k)}<small>${n}</small><span class="del" data-del="${esc(k)}" title="remove">×</span></span>`;
-    }).join('');
-    document.querySelectorAll('#ne .chip').forEach(el => el.onclick = e => {
-      const k = el.dataset.k;
-      if (e.target.dataset.del) delete st.ne[k]; else st.ne[k] = st.ne[k] === 'in' ? 'out' : 'in';
-      rerender();
-    });
-    const rest = meta.objKeys.filter(k => !st.ne[k]);
-    $('neAdd').innerHTML = `<option value="">${Object.keys(st.ne).length ? '+ another key' : '+ key'}</option>` +
-      rest.map(k => `<option value="${esc(k)}">${esc(k)} — filled in ${filled(k)}</option>`).join('');
-    $('neAdd').hidden = !rest.length;
-    $('neAdd').onchange = e => { const k = e.target.value; if (!k) return; st.ne[k] = 'in'; rerender(); };
+    msDrop('ne', meta.objKeys.map(k => ({ k, label: k, state: st.ne[k] || '', count: st.ne[k] === 'out' ? data.length - filled(k) : filled(k),
+      title: k + ': ✓ filled somewhere, ✕ empty or missing' })), k => { cycle(st.ne, k); rerender(); }, () => { st.ne = {}; rerender(); });
 
     // viewOptions: isHiddenField / isSecured / predefinedValue ... — ✓ some field in the form has it, ✕ no field has it
     $('voRow').hidden = !meta.vo.length;
@@ -393,7 +381,7 @@
       const cur = st.flags[path];
       const opts = ['true', 'false'].map(val =>
         `<span class="${cur === val ? 'on' : ''}" data-f="${esc(path)}" data-v="${val}">${val}<small>${count(v => String(getPath(v, path)) === val)}</small></span>`).join('');
-      return `<div class="frow"><label title="${esc(path)}">${esc(label)}</label><div class="row"><span class="seg">${opts}</span></div></div>`;
+      return `<div class="fcell"><label title="${esc(path)}">${esc(label)}</label><span class="seg">${opts}</span></div>`;
     }).join('');
     document.querySelectorAll('#flags .seg span').forEach(el => el.onclick = () => {
       const f = el.dataset.f, val = el.dataset.v;

@@ -23,26 +23,12 @@
 <div class="main">
   <div class="left">
     <div class="filters">
-      <div class="frow">
-        <label>requisites</label>
-        <div class="row" id="req"></div>
-      </div>
-      <div class="frow">
-        <label>paymentRequisite</label>
-        <div class="row" id="pr"></div>
-      </div>
+      <div class="fcell"><label>requisites</label><div id="req"></div></div>
+      <div class="fcell"><label>paymentRequisite</label><div id="pr"></div></div>
+      <div class="fcell" id="voRow" hidden><label title="Field viewOptions: ✓ some field in the form has it, ✕ no field has it">viewOptions</label><div id="vo"></div></div>
+      <div class="fcell"><label title="✓ the key has a non-empty value somewhere in the form, ✕ it is empty or missing everywhere">not empty</label><div id="ne"></div></div>
       <div id="flags"></div>
-      <div class="frow">
-        <label title="Green: the key has a non-empty value somewhere in the form. Red: it is empty or missing everywhere.">not empty</label>
-        <div class="row"><span class="row" id="ne"></span><select id="neAdd"></select></div>
-      </div>
-      <div class="frow" id="voRow" hidden>
-        <label title="Field viewOptions: ✓ some field in the form has it, ✕ no field has it">viewOptions</label>
-        <div class="row" id="vo"></div>
-      </div>
-      <div class="frow">
-        <label>JSON</label>
-        <div class="row"><input type="text" id="text" placeholder='"meta": not {}   ·   "rule": "phone"   ·   !text   ·   ; = and' title='text — JSON contains text
+      <div class="fcell wide"><label>JSON</label><input type="text" id="text" placeholder='"meta": not {}   ·   "rule": "phone"   ·   !text   ·   ; = and' title='text — JSON contains text
 !text — JSON does not contain text
 "key": value — some "key" equals value ({} [] true 8 "x")
 "key": not value — some "key" is not equal to value (also key != value)
@@ -50,7 +36,6 @@
 term; term — all terms must match
 "predefinedValue": venus_point — a field with this predefined value
 "isHiddenField": true — a form with a hidden field'></div>
-      </div>
     </div>
     <div class="bar">
       <button id="fToggle" title="Show / hide filters">Filters</button><span class="cnt" id="cnt">—</span><span id="chg"></span>

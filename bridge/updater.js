@@ -43,12 +43,22 @@ async function checkUpdate() {
   return { ok: true, git: true, local, remote, behind: n };
 }
 
+// Зміна лише прав файлу (chmod +x install.sh) — не справжня зміна, її не рахуємо
+const NOMODE = ['-c', 'core.fileMode=false'];
+
 async function applyUpdate() {
-  const st = await git(['status', '--porcelain', '--untracked-files=no']);
-  if (st.out) return { ok: false, error: 'У папці є локальні зміни файлів — оновлення скасовано, щоб їх не затерти' };
-  const p = await git(['pull', '--ff-only', '--quiet'], 60000);
+  const st = await git([...NOMODE, 'status', '--porcelain', '--untracked-files=no']);
+  let stashed = '';
+  if (st.out) {
+    // Локальні правки не губимо: відкладаємо в git stash (повернути: git stash pop), потім оновлюємось
+    const files = st.out.split('\n').map(l => l.trim().replace(/^\S+\s+/, '')).join(', ');
+    const s = await git([...NOMODE, 'stash', 'push', '-m', `ssr-state: перед оновленням ${new Date().toISOString().slice(0, 16)}`]);
+    if (!s.ok) return { ok: false, error: `У папці змінені файли (${files}), а відкласти їх не вдалось: ${s.err.split('\n').pop()}` };
+    stashed = files;
+  }
+  const p = await git([...NOMODE, 'pull', '--ff-only', '--quiet'], 60000);
   if (!p.ok) return { ok: false, error: `git pull: ${p.err.split('\n').pop()}` };
-  return { ok: true, version: localVersion() };
+  return { ok: true, version: localVersion(), stashed };
 }
 
 module.exports = { checkUpdate, applyUpdate, localVersion };

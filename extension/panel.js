@@ -893,7 +893,8 @@ async function applyUpdate() {
   bar.textContent = 'Оновлюю…';
   const r = await bridgeRequest('applyUpdate', {});
   if (!r.ok) { bar.textContent = `Не вдалося оновити: ${r.error}`; return; }
-  bar.textContent = `Оновлено до v${r.version}. ${r.restartBridge ? 'Перезапусти міст у терміналі, потім ' : ''}закрий і знову відкрий DevTools.`;
+  bar.textContent = `Оновлено до v${r.version}. ${r.restartBridge ? 'Перезапусти міст у терміналі, потім ' : ''}закрий і знову відкрий DevTools.` +
+    (r.stashed ? ` Твої локальні зміни (${r.stashed}) відкладено: повернути — git stash pop у папці SSR State.` : '');
   // Перезавантажуємо розширення, щоб Chrome підхопив нові файли
   if (hasRuntime && chrome.runtime.reload) setTimeout(() => chrome.runtime.reload(), 1500);
 }

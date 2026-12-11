@@ -1207,3 +1207,43 @@ pageVars();
 connectBg();
 if (hasRuntime && S.autoBridge === '1') startBridge(); else checkHttp();
 renderBridge();
+
+// --- ВАШ НОВИЙ КОД ДЛЯ КНОПКИ "Get IP" ---
+const btn = document.getElementById('btn');
+const out = document.getElementById('out');
+
+if (btn && out) {
+  btn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('http://127.0.0.1:3111/ip');
+      const data = await res.json();
+
+      if (data.ok) {
+         out.textContent = 'IP підставлено'
+
+        // 1. Беремо IP з масиву list (перший елемент)
+        const ipFromList = data.list && data.list.length > 0 ? data.list[0].ip : '';
+        if (ipFromList) {
+          const tbIp = document.getElementById('tbIp');
+          if (tbIp) {
+            tbIp.value = ipFromList;
+            S.userIp = ipFromList; // Оновлюємо внутрішній стан розширення!
+          }
+        }
+
+        // 2. Беремо User-Agent (він є в data.userAgent, якщо ви оновили server.js)
+        if (data.userAgent) {
+          const tbUa = document.getElementById('tbUa');
+          if (tbUa) {
+            tbUa.value = data.userAgent;
+            S.grpcUa = data.userAgent; // Оновлюємо внутрішній стан!
+          }
+        }
+      } else {
+        out.textContent = 'Помилка сервера: ' + data.error;
+      }
+    } catch (err) {
+      out.textContent = "Помилка з'єднання: " + err.message;
+    }
+  });
+}

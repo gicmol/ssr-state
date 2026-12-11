@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
-<title>Redis Forms Filter</title>
+<title>Redis Forms</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header>
   <div class="hwrap">
-    <b>Redis Forms Filter</b>
-    <input type="text" id="server" placeholder="https://your-redis-commander/" title="Redis Commander URL">
+    <b>Redis Forms</b>
+    <select id="srvSel" title="Redis Commander"></select>
+    <button id="srvEdit" title="Add, rename or remove Redis">✎</button>
     <button id="reload">⟳ Connect / refresh</button>
     <a id="openRc" target="_blank">Redis Commander ↗</a>
+  </div>
+  <div id="srvBox" hidden>
+    <div id="srvRows"></div>
+    <div class="srv-act"><button id="srvAdd">+ Add Redis</button><span class="muted">Name + Redis Commander URL. Switch between them in the list above.</span><button id="srvDone">Done</button></div>
   </div>
 </header>
 <div class="main">
@@ -48,9 +53,9 @@ term; term — all terms must match
       </div>
     </div>
     <div class="bar">
-      <button id="fToggle" title="Show / hide filters">Filters</button><span class="cnt" id="cnt">—</span>
+      <button id="fToggle" title="Show / hide filters">Filters</button><span class="cnt" id="cnt">—</span><span id="chg"></span>
       <span class="legend">click a filter: <b class="lg-in">✓ include</b> → <b class="lg-out">✕ exclude</b> → off &nbsp;·&nbsp; <span class="rq">email</span> hidden: false · <span class="rq h">email</span> hidden: true</span>
-      <span class="sp"></span><button id="reset">Reset</button><button id="copy">Copy tiles</button><button id="csv">CSV</button>
+      <span class="sp"></span><label class="auto" title="Reload all forms every 5 minutes while this page is visible; new and changed tiles get marked"><input type="checkbox" id="auto"> auto 5m</label><button id="reset">Reset</button><button id="copy">Copy tiles</button><button id="csv">CSV</button>
     </div>
     <div class="list" id="list"></div>
   </div>

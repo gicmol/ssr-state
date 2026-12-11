@@ -131,6 +131,45 @@ td.fds{max-width:280px}
 .fd.h{font-style:italic;color:var(--muted);border:1px dashed var(--line2)}
 body.panel .fd{font-size:10px;padding:0 4px;line-height:15px;border-radius:3px}
 
+/* multi-select dropdown */
+.ms-btn{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%;min-width:160px;min-height:26px;padding:2px 26px 2px 6px;position:relative;text-align:left;border-radius:6px;background:var(--bg);font-size:12px}
+.ms-btn.open{border-color:var(--accent)}
+.ms-car{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:10px}
+.ms-all{color:var(--muted);padding:0 4px}
+.ms-t{display:inline-block;border-radius:10px;padding:0 7px;line-height:18px;font-size:11px;white-space:nowrap;color:#fff}
+.ms-t.in{background:var(--true)} .ms-t.out{background:var(--false);text-decoration:line-through} .ms-t.on{background:var(--accent);color:var(--accentfg)}
+.ms-pop{position:fixed;z-index:50;background:var(--bg);border:1px solid var(--line2);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.18);overflow:auto;padding:3px 0;font-size:12px}
+.ms-item{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;cursor:pointer;user-select:none;white-space:nowrap}
+.ms-item:hover{background:var(--hover)}
+.ms-item small{margin-left:auto;padding-left:14px;color:var(--muted)}
+.ms-box{width:16px;height:16px;flex:0 0 16px;border:1px solid var(--line2);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.ms-item.in .ms-box{background:var(--true);border-color:var(--true);color:#fff}
+.ms-item.out .ms-box{background:var(--false);border-color:var(--false);color:#fff}
+.ms-item.out .ms-l{text-decoration:line-through;color:var(--false)}
+.ms-item.on .ms-box,.ms-allrow.cur .ms-box{background:var(--accent);border-color:var(--accent);color:var(--accentfg);font-size:8px}
+.ms-allrow{border-bottom:1px solid var(--line);margin-bottom:2px;font-weight:600}
+.ms-hint{border-top:1px solid var(--line);margin-top:2px;padding:4px 10px;font-size:10.5px;color:var(--muted)}
+
+/* NEW / changed since "Seen" */
+#chg{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.chg{border-radius:9px;padding:0 7px;line-height:18px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.chg.new{color:var(--accent);border-color:var(--accent)} .chg.new.on{background:var(--accent);color:var(--accentfg)}
+.chg.changed{color:#b7791f;border-color:#b7791f} .chg.changed.on{background:#b7791f;color:#fff}
+.chg.gone{color:var(--muted);cursor:default;font-weight:400}
+.tb{display:inline-block;margin-left:6px;border-radius:3px;padding:0 4px;font-size:9.5px;font-weight:700;line-height:14px;vertical-align:1px;font-family:system-ui,sans-serif}
+.tb.new{background:var(--accent);color:var(--accentfg)} .tb.changed{background:#b7791f;color:#fff}
+label.auto{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
+
+/* Redis list in the header */
+.hwrap select{padding:3px 8px;border:0;border-radius:6px;font-size:12px;background:rgba(255,255,255,.95);color:#222;max-width:240px;cursor:pointer}
+#srvEdit{padding:4px 8px}
+#srvBox{background:var(--bg2);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-direction:column;gap:6px}
+#srvBox[hidden]{display:none}
+.srv-row{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:6px;align-items:center}
+.srv-row.cur .srv-name{border-color:var(--accent)}
+.srv-act{display:flex;gap:8px;align-items:center}
+.srv-act .muted{font-size:11px;flex:1}
+
 /* ================= DevTools panel (app.html?panel=1) =================
    Looks like a native DevTools tool: thin toolbars, 11px text, dense rows,
    collapsible filters, draggable splitter. Theme follows DevTools (theme=dark|default). */
@@ -157,6 +196,14 @@ body.panel header{background:var(--tb);color:var(--fg);border-bottom:1px solid v
 body.panel .hwrap{justify-content:flex-start;gap:6px;padding:2px 6px;height:26px}
 body.panel .hwrap b{display:none}
 body.panel .hwrap input{flex:1;max-width:360px;background:var(--bg);color:var(--fg);border:1px solid var(--line2)}
+body.panel .hwrap select{font-size:11px;height:20px;padding:0 6px;border-radius:3px;background:var(--bg);color:var(--fg);border:1px solid var(--line2);max-width:200px}
+body.panel #srvBox{padding:5px 8px;gap:4px}
+body.panel .srv-row{grid-template-columns:120px minmax(0,1fr) auto;gap:4px}
+body.panel .ms-btn{min-height:20px;padding:1px 22px 1px 4px;border-radius:3px;font-size:11px;min-width:140px;border:1px solid var(--line2)}
+body.panel .ms-t{line-height:15px;font-size:10.5px;padding:0 5px;border-radius:8px}
+body.panel .ms-pop{font-size:11px;border-radius:3px}
+body.panel .ms-item{padding:2px 10px 2px 6px}
+body.panel .ms-box{width:13px;height:13px;flex-basis:13px;font-size:9px}
 body.panel .hwrap button{color:var(--fg);border-color:transparent}
 body.panel .hwrap a{color:var(--accent);font-size:11px;margin-left:auto}
 

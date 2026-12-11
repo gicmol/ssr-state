@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SSR State",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "SSR State by bugkachu — вкладки DevTools: SSR State (gRPC GetState з підсвіткою змін) і Redis Forms (фільтр form:* з Redis Commander).",
   "devtools_page": "extension/devtools.html",
   "action": {

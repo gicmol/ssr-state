@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Redis Forms Filter</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <b>Redis Forms Filter</b>
+    <input type="text" id="server" placeholder="https://your-redis-commander/" title="Redis Commander URL">
+    <button id="reload">⟳ Connect / refresh</button>
+    <a id="openRc" target="_blank">Redis Commander ↗</a>
+  </div>
+</header>
+<div class="main">
+  <div class="left">
+    <div class="filters">
+      <div class="frow">
+        <label>requisites</label>
+        <div class="row" id="req"></div>
+      </div>
+      <div class="frow">
+        <label>paymentRequisite</label>
+        <div class="row" id="pr"></div>
+      </div>
+      <div id="flags"></div>
+      <div class="frow">
+        <label title="Green: the key has a non-empty value somewhere in the form. Red: it is empty or missing everywhere.">not empty</label>
+        <div class="row"><span class="row" id="ne"></span><select id="neAdd"></select></div>
+      </div>
+      <div class="frow" id="voRow" hidden>
+        <label title="Field viewOptions: ✓ some field in the form has it, ✕ no field has it">viewOptions</label>
+        <div class="row" id="vo"></div>
+      </div>
+      <div class="frow">
+        <label>JSON</label>
+        <div class="row"><input type="text" id="text" placeholder='"meta": not {}   ·   "rule": "phone"   ·   !text   ·   ; = and' title='text — JSON contains text
+!text — JSON does not contain text
+"key": value — some "key" equals value ({} [] true 8 "x")
+"key": not value — some "key" is not equal to value (also key != value)
+!"key": value — no "key" equals value
+term; term — all terms must match
+"predefinedValue": venus_point — a field with this predefined value
+"isHiddenField": true — a form with a hidden field'></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button id="fToggle" title="Show / hide filters">Filters</button><span class="cnt" id="cnt">—</span>
+      <span class="legend">click a filter: <b class="lg-in">✓ include</b> → <b class="lg-out">✕ exclude</b> → off &nbsp;·&nbsp; <span class="rq">email</span> hidden: false · <span class="rq h">email</span> hidden: true</span>
+      <span class="sp"></span><button id="reset">Reset</button><button id="copy">Copy tiles</button><button id="csv">CSV</button>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="split" id="split"></div>
+  <div class="right">
+    <div class="rhead"><b id="jsonTitle">Select a row</b><span id="jsonBtns" hidden><button id="expandAll">Expand all</button><button id="collapseAll">Collapse all</button><button id="copyJson">Copy</button></span></div>
+    <div class="json" id="json"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

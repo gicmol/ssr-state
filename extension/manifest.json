@@ -2,11 +2,36 @@
   "manifest_version": 3,
   "name": "SSR State",
   "version": "0.5.0",
-  "description": "SSR State by bugkachu — вкладка DevTools: після кожної дії на сторінці викликає gRPC (GetState) і підсвічує, що змінилось.",
+  "description": "SSR State by bugkachu — вкладки DevTools: SSR State (gRPC GetState з підсвіткою змін) і Redis Forms (фільтр form:* з Redis Commander).",
   "devtools_page": "devtools.html",
+  "action": {
+    "default_title": "Redis Forms",
+    "default_icon": {
+      "16": "redis/icon16.png",
+      "48": "redis/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "redis/icon16.png",
+    "48": "redis/icon48.png",
+    "128": "redis/icon128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+F",
+        "mac": "Alt+Shift+F"
+      },
+      "description": "Відкрити Redis Forms"
+    }
+  },
   "host_permissions": [
     "http://127.0.0.1/*",
     "http://localhost/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAujU+zksCi4Dz71GVe0bfqq/2rXkWIueQIy2GDna5Usieah5titdyQsNkI/ZH2w2xenDLo1/hh8D8Dg3bKGsbU0diQDMfjhZ1DgsIIJUs9Wz037GlHM6qQzDoeISgr+tqDcrA+q9l8KVwdOV9zIMW7F/LU1iPoHwlW4oYrzpsQQYj1YNyk39k84PKiV8SRs5LkEjutT4gLGNF/Rz7Ii0rlO439FCLWbwQphF/GxJG9FiGALKFLDUQoVMm2HCifdVyxWfnsAp500yzlW84hnje6Ke249iLCq/XTo43yET8QJr0tAJSVb/um1k75+RGwQxxHl+FoITY5K2aE1qzL1u6PwIDAQAB",
   "background": {

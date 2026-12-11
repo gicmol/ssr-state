@@ -76,3 +76,16 @@ chrome.runtime.onConnect.addListener((port) => {
     if (!panels.size) stopNative(); // DevTools закрито — міст більше не потрібен
   });
 });
+
+// Іконка розширення (або Alt+Shift+F) відкриває Redis Forms окремою вкладкою браузера.
+// Якщо вона вже відкрита — перемикає на неї.
+const REDIS_URL = chrome.runtime.getURL(location.pathname.replace(/^\//, '').replace(/background\.js$/, 'redis/app.html'));
+chrome.action.onClicked.addListener(async () => {
+  const [tab] = await chrome.tabs.query({ url: REDIS_URL });
+  if (tab) {
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url: REDIS_URL });
+  }
+});

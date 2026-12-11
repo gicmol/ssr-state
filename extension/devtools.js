@@ -43,3 +43,8 @@ chrome.devtools.panels.create('SSR State', '', PANEL, (panel) => {
     if (panelWin && panelWin.panelSearch) panelWin.panelSearch(action, query);
   });
 });
+
+// Друга вкладка: Redis Forms — фільтр form:* ключів з Redis Commander (extension/redis/)
+const REDIS = PANEL.replace(/panel\.html$/, 'redis/app.html');
+const REDIS_THEME = chrome.devtools.panels.themeName === 'dark' ? 'dark' : 'light';
+chrome.devtools.panels.create('Redis Forms', '', REDIS + '?panel=1&theme=' + REDIS_THEME);
